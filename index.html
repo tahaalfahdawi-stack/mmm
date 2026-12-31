@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>المولد</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; font-family:'Segoe UI', Tahoma, sans-serif; }
+  body { background:#0f172a; color:#e2e8f0; min-height:100vh; padding:16px; }
+  .container { max-width:1000px; margin:auto; }
+  h1 { text-align:center; color:#38bdf8; margin-bottom:20px; font-size:24px; }
+  .tabs { display:flex; gap:8px; margin-bottom:15px; flex-wrap:wrap; }
+  .tab { flex:1; min-width:120px; padding:12px; background:#1e293b; border:none; color:#94a3b8;
+         border-radius:10px; cursor:pointer; font-size:15px; font-weight:bold; transition:.2s; }
+  .tab.active { background:#38bdf8; color:#0f172a; }
+  .panel { display:none; }
+  .panel.active { display:block; }
+  .card { background:#1e293b; padding:18px; border-radius:12px; margin-bottom:15px; }
+  .card h2 { color:#38bdf8; font-size:18px; margin-bottom:12px; }
+  input, select { width:100%; padding:11px; margin:6px 0; background:#0f172a;
+                  border:1px solid #334155; color:#e2e8f0; border-radius:8px; font-size:15px; }
+  button.btn { width:100%; padding:12px; background:#38bdf8; color:#0f172a; border:none;
+               border-radius:8px; font-weight:bold; cursor:pointer; font-size:16px; margin-top:6px; }
+  button.btn:hover { background:#0ea5e9; }
+  button.danger { background:#ef4444; color:#fff; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  @media(max-width:600px){ .grid { grid-template-columns:1fr; } }
+  table { width:100%; border-collapse:collapse; margin-top:10px; font-size:15px; }
+  th, td { padding:10px 8px; text-align:right; border-bottom:1px solid #334155; }
+  th { background:#0f172a; color:#38bdf8; }
+  .badge { padding:3px 10px; border-radius:20px; font-size:13px; }
+  .paid { background:#166534; color:#86efac; }
+  .unpaid { background:#7f1d1d; color:#fca5a5; }
+  .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:10px; }
+  .stat { background:#0f172a; padding:15px; border-radius:10px; text-align:center; }
+  .stat .num { font-size:23px; color:#38bdf8; font-weight:bold; }
+  .stat .lbl { font-size:13px; color:#94a3b8; margin-top:5px; }
+  .empty { text-align:center; color:#64748b; padding:20px; }
+  .del-btn { background:#ef4444; color:#fff; border:none; padding:5px 10px;
+             border-radius:6px; cursor:pointer; font-size:13px; }
+  .wa-btn { background:#25D366; color:#fff; border:none; padding:5px 10px;
+            border-radius:6px; cursor:pointer; font-size:13px; margin-left:4px; }
+  .wa-btn:hover { background:#1ebe5a; }
+  .search { margin-bottom:10px; }
+  .bulk-bar { display:flex; gap:8px; align-items:center; margin-bottom:10px; flex-wrap:wrap; }
+  .bulk-bar label { font-size:14px; color:#94a3b8; }
+  .bulk-bar button { padding:8px 14px; background:#334155; color:#e2e8f0; border:none;
+                     border-radius:8px; cursor:pointer; font-size:14px; }
+  .bulk-bar button:hover { background:#475569; }
+  .subs-pick { max-height:260px; overflow-y:auto; border:1px solid #334155;
+               border-radius:8px; padding:6px; margin:8px 0; }
+  .pick-row { display:flex; align-items:center; gap:10px; padding:8px 6px;
+              border-bottom:1px solid #334155; font-size:15px; }
+  .pick-row:last-child { border-bottom:none; }
+  .pick-row input[type="checkbox"] { width:18px; height:18px; margin:0; accent-color:#38bdf8; }
+  .pick-row .info { flex:1; }
+  .pick-row .amp { color:#38bdf8; font-size:13px; }
+  .total-preview { background:#0f172a; padding:10px; border-radius:8px;
+                   text-align:center; margin-top:8px; font-size:15px; }
+  .total-preview b { color:#38bdf8; }
+  .hint { font-size:13px; color:#94a3b8; margin-top:6px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>⚡ مولدتي  ⚡</h1>
+
+  <div class="tabs">
+    <button class="tab active" onclick="showTab('dash',this)">📊 الرئيسية</button>
+    <button class="tab" onclick="showTab('subs',this)">👥 المشتركون</button>
+    <button class="tab" onclick="showTab('bills',this)">🧾 الفواتير</button>
+    <button class="tab" onclick="showTab('exp',this)">💸 المصاريف</button>
+  </div>
+
+  <div id="dash" class="panel active">
+    <div class="card">
+      <h2>إحصائيات عامة</h2>
+      <div class="stats">
+        <div class="stat"><div class="num" id="stSubs">0</div><div class="lbl">المشتركون</div></div>
+        <div class="stat"><div class="num" id="stUnpaid">0</div><div class="lbl">فواتير غير مدفوعة</div></div>
+        <div class="stat"><div class="num" id="stIncome">0</div><div class="lbl">إجمالي الدخل</div></div>
+        <div class="stat"><div class="num" id="stExp">0</div><div class="lbl">إجمالي المصاريف</div></div>
+        <div class="stat"><div class="num" id="stNet">0</div><div class="lbl">صافي الربح</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="subs" class="panel">
+    <div class="card">
+      <h2>➕ إضافة مشترك</h2>
+      <input type="text" id="subName" placeholder="اسم المشترك">
+      <input type="text" id="subPhone" placeholder="رقم الهاتف (مثال: 07701234567)">
+      <input type="text" id="subAddr" placeholder="العنوان / الحي">
+      <input type="number" id="subAmp" placeholder="عدد الأمبيرات (مثال: 2)">
+      <button class="btn" onclick="addSub()">إضافة مشترك</button>
+    </div>
+    <div class="card">
+      <h2>قائمة المشتركين</h2>
+      <input type="text" class="search" id="searchSub" placeholder="🔍 بحث بالاسم..." oninput="renderSubs()">
+      <div id="subsList"></div>
+    </div>
+  </div>
+
+  <div id="bills" class="panel">
+    <div class="card">
+      <h2>🧾 إصدار فواتير جماعية للمشتركين</h2>
+      <div class="bulk-bar">
+        <label>سعر الأمبير:</label>
+        <input type="number" id="billPrice" placeholder="سعر الأمبير" style="max-width:140px;margin:0">
+        <label>الشهر:</label>
+        <input type="month" id="billMonth" style="max-width:160px;margin:0">
+      </div>
+      <div class="bulk-bar">
+        <button onclick="pickAll(true)">☑️ تحديد الكل</button>
+        <button onclick="pickAll(false)">⬜ إلغاء التحديد</button>
+      </div>
+      <div class="subs-pick" id="subsPick"></div>
+      <div class="total-preview" id="totalPreview">الإجمالي: <b>0 د.ع</b></div>
+    
+      <button class="btn" onclick="addBillsBulk()">إصدار الفواتير للمحددين</button>
+    </div>
+
+    <div class="card">
+      <h2>قائمة الفواتير</h2>
+      <div style="margin-bottom:10px">
+        <button class="btn" style="background:#25D366;color:#fff"
+                onclick="sendAllUnpaid()">📤 إرسال كل الفواتير غير المدفوعة عبر واتساب</button>
+      </div>
+      <div id="billsList"></div>
+    </div>
+  </div>
+
+  <div id="exp" class="panel">
+    <div class="card">
+      <h2>➕ إضافة مصروف</h2>
+      <input type="text" id="expDesc" placeholder="وصف المصروف (وقود، صيانة...)">
+      <input type="number" id="expAmount" placeholder="المبلغ">
+      <input type="date" id="expDate">
+      <button class="btn" onclick="addExp()">إضافة مصروف</button>
+    </div>
+    <div class="card">
+      <h2>قائمة المصاريف</h2>
+      <div id="expList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 1) إضافة مكتبات Firebase (بنسخة compat للتوافق مع الكود) -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+
+<script>
+// ===== 2) تهيئة Firebase (استبدل الإعدادات بإعدادات مشروعك) =====
+const firebaseConfig = {
+  apiKey: "AIzaSyDYeZZg0HRNk3XQKkkoGJQ8mEiu_0KSqq8",
+  authDomain: "myproject-57453.firebaseapp.com",
+  databaseURL: "https://myproject-57453-default-rtdb.firebaseio.com/",
+  projectId: "myproject-57453",
+  storageBucket: "myproject-57453.firebasestorage.app",
+  messagingSenderId: "547717138109",
+  appId: "1:547717138109:web:91639745cc7fbeebd019d4"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+
+// مرجع (Reference) لقائمة المشتركين في قاعدة البيانات
+const subsRef = db.ref('subs');
+
+// ===== 3) البيانات المحلية =====
+// نستخدم localStorage للفواتير والمصاريف فقط (يمكنك نقلها لـ Firebase لاحقاً)
+let data = JSON.parse(localStorage.getItem('genApp')) || { bills:[], exps:[] };
+const saveLocal = () => localStorage.setItem('genApp', JSON.stringify(data));
+
+// متغير محلي لقائمة المشتركين (سيتم تحديثه تلقائياً من Firebase)
+let subsList = [];
+
+const fmt = n => Number(n).toLocaleString('ar-EG') + ' د.ع';
+
+// ===== 4) التبويبات =====
+function showTab(id, el){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  el.classList.add('active');
+}
+
+// ===== 5) المشتركون (الآن مع Firebase) =====
+function addSub(){
+  const name = document.getElementById('subName').value.trim();
+  if(!name) return alert('أدخل اسم المشترك');
+
+  // إضافة مشترك جديد إلى Firebase باستخدام push()
+  subsRef.push({
+    name: name,
+    phone: document.getElementById('subPhone').value.trim(),
+    addr: document.getElementById('subAddr').value.trim(),
+    amp: Number(document.getElementById('subAmp').value) || 0,
+    createdAt: Date.now()
+  }).then(() => {
+    // تفريغ الحقول بعد الإضافة الناجحة
+    document.getElementById('subName').value = '';
+    document.getElementById('subPhone').value = '';
+    document.getElementById('subAddr').value = '';
+    document.getElementById('subAmp').value = '';
+  }).catch(err => alert('خطأ في الإضافة: ' + err.message));
+}
+
+function delSub(id){
+  if(!confirm('حذف المشترك وكل فواتيره؟')) return;
+  // حذف المشترك من Firebase باستخدام remove()
+  subsRef.child(id).remove()
+    .then(() => {
+      // حذف فواتير المشترك من البيانات المحلية
+      data.bills = data.bills.filter(b => b.subId !== id);
+      saveLocal();
+      renderBills();
+      renderStats();
+    })
+    .catch(err => alert('خطأ في الحذف: ' + err.message));
+}
+
+// دالة عرض قائمة المشتركين (تقرأ من المتغير subsList الذي يحدثه Firebase)
+function renderSubs(){
+  const q = (document.getElementById('searchSub').value || '').toLowerCase();
+  const list = subsList.filter(s => (s.name || '').toLowerCase().includes(q));
+
+  if(!list.length){
+    document.getElementById('subsList').innerHTML = '<div class="empty">لا يوجد مشتركون</div>';
+  } else {
+    document.getElementById('subsList').innerHTML = `<table>
+      <tr><th>الاسم</th><th>الهاتف</th><th>الأمبير</th><th>حذف</th></tr>
+      ${list.map(s => `<tr>
+        <td>${s.name}</td>
+        <td>${s.phone || '<span style="color:#fca5a5">لا يوجد</span>'}</td>
+        <td>${s.amp}</td>
+        <td><button class="del-btn" onclick="delSub('${s.id}')">حذف</button></td>
+      </tr>`).join('')}
+    </table>`;
+  }
+  renderPickList();
+}
+
+// ===== 6) الاستماع للتغييرات في Firebase (المزامنة اللحظية) =====
+subsRef.on('value', (snapshot) => {
+  const val = snapshot.val();
+  subsList = [];
+  if (val) {
+    // تحويل الكائن إلى مصفوفة مع إضافة معرف (id) لكل مشترك
+    subsList = Object.keys(val).map(key => ({
+      id: key,
+      ...val[key]
+    }));
+  }
+  // إعادة رسم الواجهة بعد تحديث القائمة
+  renderSubs();
+  renderStats();
+}, (error) => {
+  console.error('Firebase error:', error);
+  alert('⚠️ تعذّر الاتصال بقاعدة البيانات: ' + error.message);
+});
+
+// ===== 7) قائمة اختيار المشتركين (للفواتير) =====
+function renderPickList(){
+  const pick = document.getElementById('subsPick');
+  if(!subsList.length){
+    pick.innerHTML = '<div class="empty">لا يوجد مشتركون. أضف مشتركين أولاً.</div>';
+    updateTotalPreview();
+    return;
+  }
+  const checked = new Set(
+    [...pick.querySelectorAll('input[type="checkbox"]:checked')].map(c=>c.value)
+  );
+  const firstTime = pick.querySelectorAll('input[type="checkbox"]').length === 0;
+  pick.innerHTML = subsList.map(s => {
+    const isChecked = firstTime || checked.has(s.id);
+    return `<label class="pick-row">
+      <input type="checkbox" value="${s.id}" ${isChecked?'checked':''} onchange="updateTotalPreview()">
+      <span class="info">${s.name} <span class="amp">(${s.amp} أمبير)</span></span>
+    </label>`;
+  }).join('');
+  updateTotalPreview();
+}
+
+function pickAll(flag){
+  document.querySelectorAll('#subsPick input[type="checkbox"]')
+    .forEach(c=>c.checked = flag);
+  updateTotalPreview();
+}
+
+function updateTotalPreview(){
+  const price = Number(document.getElementById('billPrice').value) || 0;
+  let total = 0;
+  document.querySelectorAll('#subsPick input[type="checkbox"]:checked').forEach(c => {
+    const s = subsList.find(x => x.id === c.value);
+    if(s) total += (s.amp || 0) * price;
+  });
+  document.getElementById('totalPreview').innerHTML = `الإجمالي: <b>${fmt(total)}</b>`;
+}
+
+// ===== 8) إصدار الفواتير الجماعية =====
+function addBillsBulk(){
+  if(!subsList.length) return alert('أضف مشتركاً أولاً');
+  const price = Number(document.getElementById('billPrice').value);
+  if(!price || price <= 0) return alert('أدخل سعر الأمبير');
+
+  const checkedIds = [...document.querySelectorAll('#subsPick input[type="checkbox"]:checked')]
+    .map(c => c.value);
+  if(!checkedIds.length) return alert('حدد مشتركاً واحداً على الأقل');
+
+  const month = document.getElementById('billMonth').value || new Date().toISOString().slice(0,7);
+  let created = 0, skipped = 0;
+
+  checkedIds.forEach(subId => {
+    const s = subsList.find(x => x.id === subId);
+    if(!s) return;
+    const exists = data.bills.some(b => b.subId === subId && b.month === month);
+    if(exists){ skipped++; return; }
+    const amp = s.amp || 0;
+    if(!amp){ skipped++; return; }
+    data.bills.push({
+      id: Date.now() + Math.floor(Math.random()*1000),
+      subId, amp, price, total: amp * price,
+      month, paid: false
+    });
+    created++;
+  });
+
+  saveLocal(); renderBills(); renderStats();
+  alert(`تم إصدار ${created} فاتورة` + (skipped ? `، وتم تخطي ${skipped}` : ''));
+}
+
+function togglePaid(id){
+  const b = data.bills.find(x => x.id === id);
+  if(b){ b.paid = !b.paid; saveLocal(); renderBills(); renderStats(); }
+}
+
+function delBill(id){
+  data.bills = data.bills.filter(b => b.id !== id);
+  saveLocal(); renderBills(); renderStats();
+}
+
+// ===== 9) واتساب =====
+function formatPhoneForWA(phone){
+  if(!phone) return null;
+  let p = String(phone).replace(/[^0-9]/g, '');
+  if(p.startsWith('00')) p = p.slice(2);
+  if(p.startsWith('0')) p = p.slice(1);
+  if(p.startsWith('964')) return p;
+  if(p.length === 10 && p.startsWith('7')) return '964' + p;
+  if(p.length === 11 && p.startsWith('07')) return '964' + p.slice(1);
+  return p;
+}
+
+function buildBillMsg(sub, bills){
+  const lines = bills.map(b =>
+    `📅 ${b.month} | ⚡ ${b.amp} أمبير | 💰 ${fmt(b.total)}`
+  ).join('\n');
+  const total = bills.reduce((s,b)=>s+b.total, 0);
+  return `مرحباً ${sub.name} 👋👋\n` +
+         ` فاتورة المولد - غير مدفوعة:🧾\n${lines}\n` +
+         `📌 المجموع : ${fmt(total)}\n\n` +
+         `شكراً لتعاونكم 🙏`;
+}
+
+function sendWhatsApp(billId){
+  const b = data.bills.find(x => x.id === billId);
+  if(!b) return;
+  const s = subsList.find(x => x.id === b.subId);
+  if(!s) return alert('المشترك محذوف');
+  const phone = formatPhoneForWA(s.phone);
+  if(!phone) return alert('⚠️ رقم هاتف المشترك غير مسجّل');
+  const url = `https://wa.me/${phone}?text=${encodeURIComponent(buildBillMsg(s, [b]))}`;
+  window.open(url, '_blank');
+}
+
+function sendAllUnpaid(){
+  const unpaid = data.bills.filter(b => !b.paid);
+  if(!unpaid.length) return alert('لا توجد فواتير غير مدفوعة');
+
+  const bySub = {};
+  unpaid.forEach(b => {
+    if(!bySub[b.subId]) bySub[b.subId] = [];
+    bySub[b.subId].push(b);
+  });
+
+  const targets = Object.keys(bySub)
+    .map(id => ({ sub: subsList.find(x => x.id === id), bills: bySub[id] }))
+    .filter(t => t.sub && t.sub.phone);
+
+  const noPhone = Object.keys(bySub).length - targets.length;
+  if(!targets.length) return alert('لا يوجد مشتركون بأرقام هواتف مسجلة');
+
+  if(!confirm(`سيتم فتح ${targets.length} محادثة واتساب.\n` +
+              (noPhone ? `⚠️ تم تخطي ${noPhone} مشترك بدون رقم.\n` : '') +
+              `\nقد يمنع المتصفح النوافذ المنبثقة المتعددة.`)) return;
+
+  let i = 0;
+  (function next(){
+    if(i >= targets.length){ alert('✅ تم فتح جميع المحادثات'); return; }
+    const {sub, bills} = targets[i++];
+    const phone = formatPhoneForWA(sub.phone);
+    const url = `https://wa.me/${phone}?text=${encodeURIComponent(buildBillMsg(sub, bills))}`;
+    window.open(url, '_blank');
+    setTimeout(next, 700);
+  })();
+}
+
+// ===== 10) عرض الفواتير =====
+function renderBills(){
+  if(!data.bills.length){ billsList.innerHTML = '<div class="empty">لا توجد فواتير</div>'; return; }
+  const sorted = [...data.bills].sort((a,b) => b.id - a.id);
+  billsList.innerHTML = `<table>
+    <tr><th>المشترك</th><th>الشهر</th><th>الأمبير</th><th>المبلغ</th><th>الحالة</th><th>إجراءات</th></tr>
+    ${sorted.map(b => {
+      const s = subsList.find(x => x.id === b.subId);
+      const hasPhone = s && s.phone;
+      const waBtn = !b.paid
+        ? (hasPhone
+            ? `<button class="wa-btn" onclick="sendWhatsApp(${b.id})">📱 واتساب</button>`
+            : `<span class="hint">لا يوجد رقم</span>`)
+        : '';
+      return `<tr>
+        <td>${s ? s.name : 'محذوف'}</td>
+        <td>${b.month}</td>
+        <td>${b.amp}</td>
+        <td>${fmt(b.total)}</td>
+        <td><span class="badge ${b.paid?'paid':'unpaid'}" style="cursor:pointer"
+              onclick="togglePaid(${b.id})">${b.paid?'مدفوع':'غير مدفوع'}</span></td>
+        <td>${waBtn} <button class="del-btn" onclick="delBill(${b.id})">حذف</button></td>
+      </tr>`;
+    }).join('')}
+  </table>`;
+}
+
+// ===== 11) المصاريف (تزال في localStorage) =====
+function addExp(){
+  const desc = document.getElementById('expDesc').value.trim();
+  const amount = Number(document.getElementById('expAmount').value);
+  if(!desc || !amount) return alert('أكمل البيانات');
+  data.exps.push({
+    id: Date.now(), desc, amount,
+    date: document.getElementById('expDate').value || new Date().toISOString().slice(0,10)
+  });
+  document.getElementById('expDesc').value = '';
+  document.getElementById('expAmount').value = '';
+  saveLocal(); renderExps(); renderStats();
+}
+
+function delExp(id){
+  data.exps = data.exps.filter(e => e.id !== id);
+  saveLocal(); renderExps(); renderStats();
+}
+
+function renderExps(){
+  if(!data.exps.length){ expList.innerHTML = '<div class="empty">لا توجد مصاريف</div>'; return; }
+  const sorted = [...data.exps].sort((a,b) => b.id - a.id);
+  expList.innerHTML = `<table>
+    <tr><th>الوصف</th><th>المبلغ</th><th>التاريخ</th><th></th></tr>
+    ${sorted.map(e => `<tr>
+      <td>${e.desc}</td>
+      <td>${fmt(e.amount)}</td>
+      <td>${e.date}</td>
+      <td><button class="del-btn" onclick="delExp(${e.id})">حذف</button></td>
+    </tr>`).join('')}
+  </table>`;
+}
+
+// ===== 12) الإحصائيات =====
+function renderStats(){
+  document.getElementById('stSubs').textContent = subsList.length;
+  document.getElementById('stUnpaid').textContent = data.bills.filter(b=>!b.paid).length;
+  const income = data.bills.filter(b=>b.paid).reduce((s,b)=>s+b.total,0);
+  const expTotal = data.exps.reduce((s,e)=>s+e.amount,0);
+  document.getElementById('stIncome').textContent = fmt(income);
+  document.getElementById('stExp').textContent = fmt(expTotal);
+  document.getElementById('stNet').textContent = fmt(income - expTotal);
+}
+
+// ===== 13) التهيئة =====
+document.getElementById('expDate').value = new Date().toISOString().slice(0,10);
+document.getElementById('billMonth').value = new Date().toISOString().slice(0,7);
+document.getElementById('billPrice').addEventListener('input', updateTotalPreview);
+
+// عرض أولي (سيتم تحديثه تلقائياً عند وصول بيانات Firebase)
+renderBills();
+renderExps();
+renderStats();
+</script>
+</body>
+</html>
